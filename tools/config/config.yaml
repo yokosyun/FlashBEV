@@ -1,0 +1,58 @@
+# Benchmark configuration for FlashBEV
+
+# Model parameters
+batch_size: 1
+num_cameras: 6
+feature_h: 56
+feature_w: 100
+in_channels: 128  # Default C for VT experiments; used in height-bins and grid figures unless sweeping C.
+input_height: 448
+input_width: 800
+downsample: 8
+
+
+# Benchmark parameters
+num_warmup: 10
+num_iterations: 100
+num_runs: 1  # Number of independent runs for statistical significance (recommend 5-10 for publication)
+device: cuda
+seed: 42  # Random seed for reproducibility
+
+# Experiment configuration
+# Specify one of: num_height_bins, num_cameras_list, num_channels_list, or grid_sizes
+num_height_bins: null  # e.g., [8, 10, 16, 20, 40] or null for default
+num_cameras_list: null  # e.g., [1, 2, 3, 4, 5, 6] or null
+num_channels_list: null  # Channel scaling: sweep C with fixed X,Y,Z; e.g. [64, 128, 256, 512] or null
+grid_sizes: null  # e.g. [100, 200, 300, 400, 500] for X=Y sweep
+
+# SimpleBEV
+grid_config:
+  x: [-50.0, 50.0, 0.5]
+  y: [-50.0, 50.0, 0.5]
+  z: [-5.0, 5.0, 1.25]
+
+# Input/Output paths
+load_calib: null  # Path to calibration JSON file
+output_csv: null  # Path to save CSV results
+output_json: null  # Path to save JSON results
+plot_output: null  # Path for plot (auto-determined if null)
+
+# profile_vt_forward_backward: null = run each method in subprocess; 0,1,... = run single method
+method_index: null
+
+# Fixed-budget experiments (used by tools/fixed_budget_benchmark.py)
+# Set z or grid to choose sweep. Set latency_budget_ms or memory_budget_mb.
+fixed_budget:
+  methods: null
+  search: binary
+  latency_budget_ms: null
+  memory_budget_mb: null
+  z: null
+  grid: null
+
+# Methods to benchmark
+methods:
+  - name: "Tensorized Sampling-VT"
+    fuse_projection: false
+  - name: "FlashBEV(ours)"
+    fuse_projection: true

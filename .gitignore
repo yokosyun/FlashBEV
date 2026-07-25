@@ -1,0 +1,14 @@
+outputs/
+.venv/
+__pycache__/
+
+# Build artifacts / compiled extensions
+build/
+build_host/
+*.so
+*.egg-info/
+dist/
+
+# TensorRT / ONNX export artifacts
+*.engine
+*.onnx

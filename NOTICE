@@ -1,0 +1,16 @@
+FlashBEV
+Copyright 2026 Shunsuke Yokokawa
+
+Licensed under the Apache License, Version 2.0 (the "License");
+you may not use this software except in compliance with the License.
+A copy of the License is provided in the LICENSE file.
+
+-------------------------------------------------------------------------------
+Third-party data
+-------------------------------------------------------------------------------
+
+inputs/projection_matrices_nuscenes.json
+  Camera projection matrices derived from the nuScenes dataset
+  (https://www.nuscenes.org/), released under CC BY-NC-SA 4.0. Provided as a
+  convenience input for reproducing the benchmarks; replace with your own
+  calibration for other settings.

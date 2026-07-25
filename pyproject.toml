@@ -1,0 +1,70 @@
+[build-system]
+requires = ["setuptools", "wheel", "torch>=2.1.0"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "flashbev"
+version = "1.0.0"
+readme = "README.md"
+requires-python = ">=3.8"
+license = {text = "Apache-2.0"}
+
+dependencies = [
+    "torch>=2.1.0,<2.5.0; python_version<'3.9'",
+    "torch>=2.1.0; python_version>='3.9'",
+    "numpy",
+    "jaxtyping",
+    "beartype",
+    "debugpy",
+]
+
+[project.optional-dependencies]
+benchmark = [
+    "matplotlib",
+    "tabulate",
+    "hydra-core",
+    "onnx",
+]
+
+# mmcv 2.2.0 from source so its CUDA `_ext` (which provides
+# MultiScaleDeformableAttnFunction) compiles against the installed torch.
+ext = [
+    "mmcv",
+]
+
+dev = [
+    "ruff",
+]
+
+[tool.ruff.lint]
+# Pyflakes-equivalent rules (unused imports/vars, undefined names, redefinitions).
+select = ["F"]
+
+[tool.ruff.lint.per-file-ignores]
+# jaxtyping shape strings (e.g. `Float[Tensor, "B N H W C"]`) and bare dim names
+# (e.g. `"L"`) are parsed by linters as PEP 563 forward-ref annotations, producing
+# false F722 (syntax error) / F821 (undefined name). Scoped to the package where
+# jaxtyping is used; full F-rules apply everywhere else.
+"flashbev/**/*.py" = ["F722", "F821"]
+
+[tool.uv]
+# Both build CUDA extensions that must compile against the installed torch ABI.
+no-build-isolation-package = ["mmcv", "flashbev"]
+
+[tool.uv.sources]
+mmcv = {git = "https://github.com/open-mmlab/mmcv.git", tag = "v2.2.0"}
+
+[[tool.uv.dependency-metadata]]
+name = "mmcv"
+version = "2.2.0"
+# Verbatim from https://github.com/open-mmlab/mmcv/blob/v2.2.0/requirements/runtime.txt
+requires-dist = [
+    "addict",
+    "mmengine>=0.3.0",
+    "numpy",
+    "packaging",
+    "Pillow",
+    "pyyaml",
+    "regex; sys_platform=='win32'",
+    "yapf",
+]

@@ -1,0 +1,219 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>FlashBEV — Fast and Memory-Efficient Exact BEV Transformation with IO-Awareness</title>
+<meta name="description" content="FlashBEV: a fused, IO-aware CUDA kernel for sampling-based BEV view transformation. Exact, >37x lower memory, ~5x faster. ECCV 2026.">
+<meta property="og:title" content="FlashBEV (ECCV 2026)">
+<meta property="og:description" content="Exact BEV view transformation with >37x lower memory and ~5x speedup via a fused IO-aware CUDA kernel.">
+<meta property="og:image" content="static/flashbev_overview.jpg">
+<style>
+  :root{
+    --bg:#ffffff; --fg:#1a1a1f; --muted:#5b6472; --card:#f6f7f9; --border:#e4e7ec;
+    --accent:#4b44ce; --accent-fg:#ffffff; --good:#0a7d43; --code-bg:#f0f1f4;
+    --maxw:960px;
+  }
+  @media (prefers-color-scheme: dark){
+    :root{ --bg:#0e0f13; --fg:#e8eaed; --muted:#9aa4b2; --card:#181a20; --border:#262a33;
+      --accent:#8a83ff; --accent-fg:#0e0f13; --good:#3ddc84; --code-bg:#14161b; }
+  }
+  :root[data-theme="light"]{ --bg:#ffffff; --fg:#1a1a1f; --muted:#5b6472; --card:#f6f7f9; --border:#e4e7ec; --accent:#4b44ce; --accent-fg:#fff; --good:#0a7d43; --code-bg:#f0f1f4; }
+  :root[data-theme="dark"]{ --bg:#0e0f13; --fg:#e8eaed; --muted:#9aa4b2; --card:#181a20; --border:#262a33; --accent:#8a83ff; --accent-fg:#0e0f13; --good:#3ddc84; --code-bg:#14161b; }
+  *{box-sizing:border-box}
+  body{margin:0;background:var(--bg);color:var(--fg);
+    font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;
+    line-height:1.65;-webkit-font-smoothing:antialiased}
+  .wrap{max-width:var(--maxw);margin:0 auto;padding:0 20px}
+  header.hero{text-align:center;padding:64px 20px 28px}
+  h1{font-size:2.7rem;line-height:1.1;margin:0 0 6px;letter-spacing:-0.02em}
+  .subtitle{font-size:1.18rem;color:var(--muted);font-weight:500;margin:0 auto 22px;max-width:760px}
+  .venue{display:inline-block;font-weight:700;color:var(--accent);letter-spacing:.04em;margin-bottom:18px}
+  .authors{font-size:1.1rem;margin:6px 0 4px}
+  .authors a{color:var(--fg);text-decoration:none;border-bottom:1px solid var(--border)}
+  .affil{color:var(--muted);font-size:.98rem;margin-bottom:26px}
+  .btns{display:flex;gap:12px;justify-content:center;flex-wrap:wrap;margin-top:8px}
+  .btn{display:inline-flex;align-items:center;gap:8px;padding:11px 20px;border-radius:999px;
+    font-weight:600;text-decoration:none;border:1px solid var(--border);background:var(--card);color:var(--fg);
+    transition:transform .08s ease, box-shadow .15s ease}
+  .btn:hover{transform:translateY(-1px);box-shadow:0 4px 14px rgba(0,0,0,.12)}
+  .btn.primary{background:var(--accent);color:var(--accent-fg);border-color:var(--accent)}
+  .btn.disabled{opacity:.55;cursor:default;pointer-events:none}
+  section{padding:34px 0;border-top:1px solid var(--border)}
+  section h2{font-size:1.5rem;margin:0 0 14px;letter-spacing:-0.01em}
+  p{margin:0 0 14px}
+  .lead{font-size:1.08rem}
+  figure{margin:8px 0 4px;text-align:center}
+  figure img{max-width:100%;height:auto;border-radius:10px;border:1px solid var(--border)}
+  figcaption{color:var(--muted);font-size:.9rem;margin-top:10px}
+  .callout{background:var(--card);border:1px solid var(--border);border-left:4px solid var(--accent);
+    border-radius:8px;padding:14px 18px;margin:16px 0}
+  ul.hl{list-style:none;padding:0;margin:0;display:grid;grid-template-columns:1fr 1fr;gap:12px}
+  ul.hl li{background:var(--card);border:1px solid var(--border);border-radius:10px;padding:14px 16px}
+  ul.hl b{color:var(--accent)}
+  @media (max-width:640px){ ul.hl{grid-template-columns:1fr} h1{font-size:2.1rem} }
+  .tablewrap{overflow-x:auto}
+  table{width:100%;border-collapse:collapse;font-size:.97rem;min-width:520px}
+  th,td{padding:10px 12px;border-bottom:1px solid var(--border);text-align:right}
+  th:first-child,td:first-child{text-align:left}
+  tbody tr.ours{background:color-mix(in srgb,var(--accent) 8%,transparent)}
+  tbody tr.ours td{font-weight:700}
+  tr.ratio td{color:var(--good);font-weight:700;border-bottom:none}
+  pre{background:var(--code-bg);border:1px solid var(--border);border-radius:10px;padding:16px;overflow-x:auto;
+    font-size:.85rem;line-height:1.5}
+  code{font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace}
+  footer{text-align:center;color:var(--muted);font-size:.9rem;padding:30px 20px 50px}
+  .toggle{position:fixed;top:14px;right:14px;background:var(--card);border:1px solid var(--border);
+    color:var(--fg);border-radius:999px;padding:7px 12px;cursor:pointer;font-size:.85rem}
+</style>
+</head>
+<body>
+<button class="toggle" onclick="(function(){var r=document.documentElement;var d=(r.getAttribute('data-theme')||(matchMedia('(prefers-color-scheme: dark)').matches?'dark':'light'));r.setAttribute('data-theme',d==='dark'?'light':'dark');})()">◐ theme</button>
+
+<header class="hero">
+  <div class="wrap">
+    <div class="venue">ECCV 2026</div>
+    <h1>FlashBEV</h1>
+    <p class="subtitle">Fast and Memory-Efficient Exact BEV Transformation with IO-Awareness</p>
+    <div class="authors">Shunsuke Yokokawa &nbsp;·&nbsp; Hironori Kasahara</div>
+    <div class="affil">Waseda University, Tokyo, Japan</div>
+    <div class="btns">
+      <a class="btn primary" href="https://github.com/yokosyun/FlashBEV">💻 Code</a>
+      <a class="btn" href="https://arxiv.org/abs/2607.10071">📄 arXiv</a>
+      <a class="btn" href="#bibtex">📚 BibTeX</a>
+    </div>
+  </div>
+</header>
+
+<div class="wrap">
+
+  <figure>
+    <img src="static/pipeline.svg" alt="Where FlashBEV fits: the camera-based BEV perception pipeline">
+    <figcaption>FlashBEV is a drop-in replacement for the view-transformation stage of a camera-based BEV perception system.</figcaption>
+  </figure>
+
+  <p class="lead" style="text-align:center"><strong>A drop-in, numerically exact view transformation for camera-based BEV perception</strong> (3D object detection, map segmentation) that projects features on the fly and <strong>materializes no intermediate tensors in HBM</strong> — peak memory is the output alone, independent of height bins. The large speedups follow from that reduced memory traffic.</p>
+
+  <section id="abstract">
+    <h2>Abstract</h2>
+    <p class="lead">Sampling-based view transformation (Sampling-VT) maps multi-camera image features into a
+    bird's-eye-view grid, but its standard <em>tensorized</em> implementation materializes large intermediate
+    tensors over BEV cells, cameras, and height bins — so memory and latency scale poorly with vertical
+    resolution and camera count.</p>
+    <p><strong>FlashBEV</strong> is a fully fused, IO-aware execution strategy that is <strong>mathematically
+    equivalent</strong> to Tensorized Sampling-VT (same operator output) while substantially reducing global
+    memory traffic and kernel-launch overhead. It reduces the operator's peak memory to <code>O(BCXY)</code>
+    (output only) — <strong>effectively independent of the number of height bins</strong> — and delivers
+    significant inference-latency speedups. This unlocks higher BEV range/resolution and vertical
+    discretization within fixed deployment budgets on memory-constrained devices where tensorized execution
+    would otherwise be infeasible.</p>
+    <div class="callout"><strong>Same math, different execution.</strong> FlashBEV matches the tensorized
+    baseline bit-for-bit on both output and gradients, so it is a drop-in replacement that needs no
+    retraining.</div>
+  </section>
+
+  <section id="background">
+    <h2>Background: two ways to build a BEV</h2>
+    <p>View transformation (VT) lifts features from multiple camera images into a shared bird's-eye-view grid. Designs fall into two families:</p>
+    <ul class="hl">
+      <li><b>Splatting-VT</b> — <em>forward-projects</em> (scatters) image features into BEV. Memory-friendly with index-based pooling, but tends to give geometry-dependent, uneven coverage.</li>
+      <li><b>Sampling-VT</b> — <em>backward-queries</em> (gathers) features at each BEV location. Dense, continuous coverage — attractive for high-resolution, long-range perception.</li>
+    </ul>
+    <figure>
+      <img src="static/splatting-vt_vs_sampling-vt.jpg" alt="Splatting-VT vs Sampling-VT">
+      <figcaption>Splatting-VT (left) forward-projects/scatters image features into BEV; Sampling-VT (right) backward-queries/gathers features at each BEV location.</figcaption>
+    </figure>
+    <p>Sampling-VT's density is what makes it powerful — but its standard <em>tensorized</em> implementation pays for that density in memory and latency.</p>
+  </section>
+
+  <section id="flashbev">
+    <h2>FlashBEV: same math, different execution</h2>
+    <p><strong>FlashBEV</strong> recasts Sampling-VT as a single <strong>fused, IO-aware kernel</strong>: it computes projection coordinates <em>on the fly</em> and accumulates straight into the BEV output, so <strong>no intermediate tensor is ever allocated in HBM</strong>. Peak memory collapses to <code>O(BCXY)</code> (output only), independent of the number of height bins. Because it no longer streams large intermediates through global memory, it also runs <strong>~5× faster</strong> — the speedup is a <em>consequence</em> of the memory-aware execution, not a separate trick. It is <strong>numerically identical</strong> to Tensorized Sampling-VT (bit-exact output and gradients) — a drop-in replacement that needs no retraining.</p>
+    <figure>
+      <img src="static/flashbev_overview.jpg" alt="FlashBEV fused-kernel overview">
+      <figcaption>FlashBEV fuses projection, sampling, and reduction into one IO-aware kernel — no height-dependent intermediate tensors are ever materialized.</figcaption>
+    </figure>
+    <p>On the SimpleBEV reference config (RTX A6000): <strong>&gt;37× lower peak memory, ≈5.2× faster forward, numerically exact</strong>. FlashBEV slots into any sampling-based VT pipeline (SimpleBEV- and BEVFormer-style); the same idea transfers to BEVFormer's Spatial Cross-Attention (FlashSCA).</p>
+  </section>
+
+  <section id="highlights">
+    <h2>Highlights</h2>
+    <ul class="hl">
+      <li>🧠 <b>Zero intermediate HBM allocation</b> — projection·sampling·reduction fuse on-chip; nothing height-dependent hits global memory. Peak memory <code>O(BCXY)</code> (output only), <b>independent of height bins (Z)</b> → <b>&gt;37× lower peak memory</b>.</li>
+      <li>🚀 <b>Faster as a consequence</b> — cutting HBM traffic and kernel launches yields <b>~5× faster</b> forward VT (backward too).</li>
+      <li>🎯 <b>Numerically exact</b> — cosine similarity 1.000000 vs. the tensorized baseline.</li>
+      <li>⚡ <b>Deploys in TensorRT</b> as a custom plugin (exact, zero max error).</li>
+      <li>🔁 <b>Transfers across operators</b> — applied to BEVFormer's SCA (FlashSCA).</li>
+      <li>🧩 <b>Drop-in &amp; training-compatible</b> — no retraining, no accuracy change.</li>
+    </ul>
+  </section>
+
+  <section id="results">
+    <h2>Results</h2>
+    <p>View transformation at the SimpleBEV reference config (BEV 200×200, Z=8, C=128), RTX A6000, FP32:</p>
+    <div class="tablewrap">
+    <table>
+      <thead><tr><th>Method</th><th>Fwd latency</th><th>Fwd peak mem</th><th>Bwd latency</th><th>Bwd peak mem</th></tr></thead>
+      <tbody>
+        <tr><td>Tensorized Sampling-VT</td><td>9.18 ms</td><td>1971.94 MB</td><td>17.90 ms</td><td>1174.86 MB</td></tr>
+        <tr class="ours"><td>FlashBEV (ours)</td><td>1.77 ms</td><td>52.82 MB</td><td>3.27 ms</td><td>105.63 MB</td></tr>
+        <tr class="ratio"><td>improvement</td><td>≈5.2× faster</td><td>≈37× smaller</td><td>≈5.5× faster</td><td>≈11× smaller</td></tr>
+      </tbody>
+    </table>
+    </div>
+    <figure>
+      <img src="static/memory_and_latency_vs_num_height_bins_X200Y200_C128.jpg" alt="Memory and latency vs number of height bins">
+      <figcaption>Peak memory and latency vs. height bins (Z). Tensorized Sampling-VT grows roughly linearly with Z; FlashBEV stays flat — memory is essentially independent of Z.</figcaption>
+    </figure>
+    <figure>
+      <img src="static/latency_speedup_gpus.jpg" alt="VT speedup across six GPUs">
+      <figcaption>VT speedup (Tensorized / FlashBEV) across six GPUs, from datacenter (A6000, H200) to edge (Jetson Orin Nano): forward 3.3–6.2×, backward 5.2–7.9×.</figcaption>
+    </figure>
+  </section>
+
+  <section id="usage">
+    <h2>Usage</h2>
+    <p>FlashBEV's view transformation is a drop-in <code>nn.Module</code>:</p>
+    <pre><code>import torch
+from flashbev import SamplingVT
+
+# BEV grid as (min, max, cell size) per axis; reference config -&gt; 200 x 200 x 8
+vt = SamplingVT(
+    grid_x=(-50.0, 50.0, 0.5),          # X -&gt; 200 cells
+    grid_y=(-50.0, 50.0, 0.5),          # Y -&gt; 200 cells
+    grid_z=(-5.0, 5.0, 1.25),           # Z -&gt; 8 height bins
+    image_height=448, image_width=800,  # original image size (for projection)
+    fuse_projection=True,
+).cuda()
+
+# from your 2D backbone + camera calibration
+features_pv = torch.randn(1, 6, 128, 56, 100, device="cuda")  # [B, N, C, H, W]
+projection  = torch.randn(1, 6, 3, 4,        device="cuda")   # [B, N, 3, 4]
+
+bev = vt(projection, features_pv)   # -&gt; [B, C, X, Y] = [1, 128, 200, 200]
+# feed `bev` into your BEV encoder + detection / segmentation heads</code></pre>
+  </section>
+
+  <section id="bibtex">
+    <h2>BibTeX</h2>
+    <pre><code>@inproceedings{yokokawa2026flashbev,
+  title     = {FlashBEV: Fast and Memory-Efficient Exact BEV Transformation with IO-Awareness},
+  author    = {Yokokawa, Shunsuke and Kasahara, Hironori},
+  booktitle = {European Conference on Computer Vision (ECCV)},
+  year      = {2026},
+  eprint    = {2607.10071},
+  archivePrefix = {arXiv},
+  primaryClass = {cs.CV}
+}</code></pre>
+  </section>
+
+</div>
+
+<footer>
+  <div class="wrap">
+    FlashBEV · ECCV 2026 · <a href="https://github.com/yokosyun/FlashBEV">github.com/yokosyun/FlashBEV</a><br>
+    Page content is the authors' own; released under Apache-2.0.
+  </div>
+</footer>
+</body>
+</html>

@@ -1,29 +1,28 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1000 250" font-family="-apple-system,Segoe UI,Roboto,Helvetica,Arial,sans-serif" role="img" aria-label="Camera-based BEV perception pipeline: surround cameras, 2D backbone, view transformation (FlashBEV), BEV features, task heads">
   <rect x="0" y="0" width="1000" height="250" rx="14" fill="#ffffff"/>
-  <text x="500" y="30" text-anchor="middle" font-size="15" font-weight="700" fill="#5b6472">Where FlashBEV fits in a camera-based BEV perception pipeline</text>
+  <text x="500" y="30" text-anchor="middle" font-size="15" font-weight="700" fill="#5b6472">Camera-based BEV perception pipeline</text>
 
   <!-- stage boxes -->
   <g font-size="14" fill="#1a1a1f">
     <!-- 1 cameras -->
     <rect x="15" y="60" width="170" height="80" rx="10" fill="#f6f7f9" stroke="#e4e7ec"/>
     <text x="100" y="95"  text-anchor="middle" font-weight="600">Surround cameras</text>
-    <text x="100" y="116" text-anchor="middle" font-size="12.5" fill="#5b6472">6 views</text>
+    <text x="100" y="116" text-anchor="middle" font-size="11.5" font-family="ui-monospace,SFMono-Regular,Menlo,Consolas,monospace" fill="#5b6472">[B, N, 3, H, W]</text>
 
     <!-- 2 backbone -->
     <rect x="215" y="60" width="170" height="80" rx="10" fill="#f6f7f9" stroke="#e4e7ec"/>
     <text x="300" y="95"  text-anchor="middle" font-weight="600">2D backbone</text>
-    <text x="300" y="116" text-anchor="middle" font-size="12.5" fill="#5b6472">per-image features</text>
+    <text x="300" y="116" text-anchor="middle" font-size="11.5" font-family="ui-monospace,SFMono-Regular,Menlo,Consolas,monospace" fill="#5b6472">[B, N, C, H', W']</text>
 
     <!-- 3 VT (highlighted) -->
     <rect x="415" y="54" width="170" height="92" rx="10" fill="#eef0ff" stroke="#4b44ce" stroke-width="2.5"/>
-    <text x="500" y="88"  text-anchor="middle" font-weight="700" fill="#4b44ce">View Transformation</text>
-    <text x="500" y="110" text-anchor="middle" font-size="12.5" fill="#4b44ce">sampling-VT</text>
-    <text x="500" y="131" text-anchor="middle" font-size="13" font-weight="700" fill="#1a1a1f">◆ FlashBEV</text>
+    <text x="500" y="97"  text-anchor="middle" font-weight="700" fill="#4b44ce">View Transformation</text>
+    <text x="500" y="120" text-anchor="middle" font-size="13" font-weight="700" fill="#1a1a1f">◆ FlashBEV</text>
 
     <!-- 4 BEV -->
     <rect x="615" y="60" width="170" height="80" rx="10" fill="#f6f7f9" stroke="#e4e7ec"/>
     <text x="700" y="95"  text-anchor="middle" font-weight="600">BEV features</text>
-    <text x="700" y="116" text-anchor="middle" font-size="12.5" fill="#5b6472">[B, C, X, Y]</text>
+    <text x="700" y="116" text-anchor="middle" font-size="11.5" font-family="ui-monospace,SFMono-Regular,Menlo,Consolas,monospace" fill="#5b6472">[B, C, X, Y]</text>
 
     <!-- 5 heads -->
     <rect x="815" y="60" width="170" height="80" rx="10" fill="#f6f7f9" stroke="#e4e7ec"/>
@@ -47,5 +46,5 @@
 
   <!-- callout under VT -->
   <text x="500" y="182" text-anchor="middle" font-size="13" fill="#0a7d43" font-weight="700">FlashBEV replaces this stage</text>
-  <text x="500" y="203" text-anchor="middle" font-size="12.5" fill="#5b6472">bit-exact output &#183; &gt;37&#215; less memory &#183; ~5&#215; faster &#183; drop-in, no retraining</text>
+  <text x="500" y="203" text-anchor="middle" font-size="12.5" fill="#5b6472">smaller peak memory and faster &#8212; yet bit-exact output &#183; drop-in, no retraining</text>
 </svg>
